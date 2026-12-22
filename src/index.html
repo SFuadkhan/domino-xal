@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Domino xal</title>
+<meta name="claude:search" content="A domino score tracker in Azerbaijani for 2 to 4 players, with 101 and Telefon modes. Players tap a domino-shaped tile to select a person, add or subtract points, undo, and see the leader, winner and history. Ivory tiles on a deep teal table. Also known as a domino scoreboard or score keeper.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E4A4F">
+<style>
+@font-face{font-family:Rubik;font-weight:300 900;src:url(FONT_LATIN) format("woff2");unicode-range:U+0000-00FF,U+2212}
+@font-face{font-family:Rubik;font-weight:300 900;src:url(FONT_EXT) format("woff2");unicode-range:U+0100-02FF}
+:root{color-scheme:light;--table:#0E4A4F;--deep:#0A383C;--on:#F4F8F7;--dim:#B9D2D1;--edge:#5F8F90;--ivory:#FCFBF7;--ink:#1B2426;--soft:#566164}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--table:#082B2F;--deep:#051D20;--edge:#44706F;--ivory:#EFEDE6}}
+:root[data-theme=dark]{--table:#082B2F;--deep:#051D20;--edge:#44706F;--ivory:#EFEDE6}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--table);color:var(--on);font:16px/1.4 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;min-height:46px;margin:0;padding:0 12px;border-radius:12px;border:1px solid var(--edge);background:transparent;cursor:pointer}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid #FFD35C;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.g{display:grid;gap:10px}
+.row{display:flex;gap:10px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:0 auto;padding:12px 16px 24px;padding-top:calc(12px + max(env(safe-area-inset-top),var(--safe-area-inset-top,0px)));padding-bottom:calc(20px + max(env(safe-area-inset-bottom),var(--safe-area-inset-bottom,0px)))}
+.top{justify-content:space-between;margin-bottom:12px}
+.top h1{margin:0;font-size:18px;font-weight:500}
+.top button{border-color:transparent}
+#setB{display:flex;align-items:center;gap:6px;padding:0 4px}
+#setB svg{transition:transform .18s}
+#setB[aria-expanded=true] svg{transform:rotate(180deg)}
+#newB{color:var(--dim)}
+#set{background:var(--deep);border-radius:16px;padding:16px;margin-bottom:14px}
+#set .lb{display:block;font-size:14px;color:var(--dim);margin:0 0 6px}
+#set .g{margin-bottom:14px}
+#set .g .g,#names.g{margin-bottom:0}
+input[type=text]{height:46px;width:100%;border-radius:12px;border:1px solid var(--edge);background:transparent;padding:0 12px}
+input::placeholder{color:var(--dim);opacity:1}
+.on{background:var(--ivory);color:var(--ink);border-color:var(--ivory);font-weight:500}
+.er{font-size:14px;color:#FFD0C4;margin:8px 0 0;min-height:20px;text-align:center}
+#tgE{text-align:left;margin:-8px 0 6px}
+</style>
+<main>
+<div class="row top">
+  <h1><button id="setB" aria-expanded="false" aria-controls="set"><span id="ttl">101, hədəf 101</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
+  <button id="newB">Yeni oyun</button>
+</div>
+<section id="set" aria-label="Parametrlər" hidden>
+  <span class="lb">Rejim</span>
+  <div class="g" id="modes" style="grid-template-columns:1fr 1fr"><button data-m="101">101</button><button data-m="tel">Telefon</button></div>
+  <span class="lb">Oyunçu sayı</span>
+  <div class="g" id="cnts" style="grid-template-columns:repeat(3,1fr)"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
+  <label class="lb" for="tgI">Hədəf</label>
+  <div class="g" style="grid-template-columns:4fr 1.5fr"><div class="g" id="pre" style="grid-template-columns:repeat(4,1fr)"></div><input type="text" id="tgI" inputmode="numeric" autocomplete="off" placeholder="Başqa" style="padding:0 4px;text-align:center"></div>
+  <p class="er" id="tgE" aria-live="polite"></p>
+  <span class="lb">Adlar</span>
+  <div class="g" id="names" style="grid-template-columns:1fr 1fr"></div>
+</section>
+<style>
+#tiles{grid-template-columns:1fr 1fr;margin-bottom:14px}
+.tile{--mark:var(--c);--i:var(--ink);--s:var(--soft);--l:#D5D8D4;display:block;width:100%;padding:14px 14px 12px;border-radius:18px;border:3px solid transparent;background:var(--ivory);color:var(--i);text-align:center}
+.tile[aria-pressed=true]{--mark:#fff;--i:#fff;--s:#fff;--l:rgba(255,255,255,.35);background:var(--c);border-color:var(--ivory)}
+.tile:last-child:nth-child(3){grid-column:1/-1}
+.tile span{display:block}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.tile .sc{height:clamp(72px,12vh,104px);display:flex;align-items:center;justify-content:center;font-weight:500;color:var(--mark);font-variant-numeric:tabular-nums}
+.tile .ln{position:relative;height:4px;border-radius:2px;background:var(--l);margin:4px 6px 14px}
+.ln i{position:absolute;inset:0 auto 0 0;border-radius:2px;background:var(--mark);transition:width .18s}
+.ln b{position:absolute;top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--mark);transition:left .18s}
+.tile .st{display:flex;align-items:center;justify-content:center;gap:6px;height:26px;font-size:15px;color:var(--s)}
+.tile .st.lead{color:var(--mark);font-weight:500}
+.tile .ft{font-size:13px;color:var(--s);font-variant-numeric:tabular-nums}
+.key{background:var(--ivory);color:var(--c);border-color:var(--ivory);font-weight:500}
+.q{height:62px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:22px}
+.pp{display:grid;grid-template:repeat(3,6px)/repeat(3,6px);gap:3px}
+.pp i{border-radius:50%;background:var(--c)}
+#c101{grid-template-columns:1fr 1.2fr 1.3fr}
+#c101>*{height:58px}
+#ptI{font-size:24px;text-align:center}
+#more{margin-top:10px}
+#more button{flex:1.2;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.h{display:flex;gap:12px;padding:11px 2px;border-top:1px solid var(--edge);font-variant-numeric:tabular-nums}
+.h .nm{flex:1;display:flex;align-items:center;gap:8px}
+.h .nm::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--c);border:2px solid var(--ivory);flex:none}
+dialog{border:0;border-radius:18px;background:var(--ivory);color:var(--ink);padding:20px;width:min(340px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(0,20,22,.6)}
+dialog h2{font-size:18px;font-weight:500;margin:0 0 12px}
+dialog label{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px}
+dialog input{width:22px;height:22px;accent-color:var(--table)}
+dialog button{border-color:#9AA5A6}
+#cfY{background:#0E4A4F;color:#fff;border-color:#0E4A4F;font-weight:500}
+</style>
+<div class="g" id="tiles"></div>
+<div id="ctl">
+  <div id="c101" class="g">
+    <button id="subB">Çıx</button>
+    <input type="text" id="ptI" inputmode="numeric" autocomplete="off" placeholder="Xal" aria-label="Xal">
+    <button id="addB" class="key">Əlavə et</button>
+  </div>
+  <div id="cTel" class="g" style="grid-template-columns:repeat(3,1fr)" hidden></div>
+</div>
+<div class="row" id="more">
+  <button id="m5" aria-label="5 xal çıx" style="flex:.8;font-size:18px" hidden>−5</button>
+  <button id="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>Geri qaytar</button>
+  <button id="hB" aria-expanded="false" aria-controls="hist">Tarixçə (0)</button>
+</div>
+<p class="er" id="er" aria-live="polite"></p>
+<div id="hist" hidden></div>
+<div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
+</main>
+<dialog id="conf" aria-labelledby="cfT">
+  <h2 id="cfT">Bütün xallar sıfırlanacaq</h2>
+  <label id="keepL"><input type="checkbox" id="keep" checked>Adları saxla</label>
+  <div class="g" style="grid-template-columns:1fr 1fr"><button id="cfN">Ləğv et</button><button id="cfY">Yeni oyun</button></div>
+</dialog>
+<script>
+{
+const $ = i => document.getElementById(i);
+const COLORS = ['#1F5FBF', '#BE3428', '#8F5600', '#74409C'];
+const DEF = {'101': 101, tel: 100};
+const PRE = {'101': [101, 151, 201, 301], tel: [100, 200, 300, 365]};
+const PIPS = [[4], [2,6], [2,4,6], [0,2,6,8], [0,2,4,6,8], [0,2,3,5,6,8]];
+const ICON = {
+  crown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.5 4L12 5l4.5 6L21 7l-2 11H5z"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 16v5M7 4h10v6a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>'
+};
+const KEY = 'domino-xal-v1';
+let S = {mode: '101', n: 3, target: 101, names: ['', '', '', ''], sc: [0, 0, 0, 0], sel: 0, hist: [], draft: ''};
+let pend = null, refs = [], hOpen = false, wonT = '';
+
+const int = x => Number.isSafeInteger(x) && x >= 0;
+function valid(d) {
+  return d && DEF[d.mode] && [2, 3, 4].includes(d.n) && int(d.target) && d.target > 0 &&
+    Array.isArray(d.names) && d.names.length === 4 && d.names.every(x => typeof x === 'string') &&
+    Array.isArray(d.sc) && d.sc.length === 4 && d.sc.every(int) && int(d.sel) && d.sel < d.n &&
+    Array.isArray(d.hist) && d.hist.every(o => o && int(o.p) && o.p < d.n && int(o.a) && int(o.b) && o.a + o.d === o.b);
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+
+const nm = i => S.names[i].trim() || 'Oyunçu ' + (i + 1);
+function el(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+function parse(v) { v = v.trim(); if (!/^\d+$/.test(v)) return null; const x = Number(v); return x > 0 && Number.isSafeInteger(x) ? x : null; }
+function err(t) { $('er').textContent = t || ''; }
+
+function build() {
+  $('tiles').textContent = ''; $('names').textContent = ''; refs = [];
+  for (let i = 0; i < S.n; i++) {
+    const b = el('button', 'tile');
+    b.style.setProperty('--c', COLORS[i]);
+    const n = el('span', 'nm'), s = el('span', 'sc'), ln = el('span', 'ln'), f = el('i'), pin = el('b'), st = el('span', 'st'), ft = el('span', 'ft');
+    ln.append(f, pin); b.append(n, s, ln, st, ft);
+    b.onclick = () => { S.sel = i; err(); render(); };
+    $('tiles').append(b); refs.push({b, n, s, f, pin, st, ft});
+    const inp = el('input');
+    inp.type = 'text'; inp.id = 'name' + i; inp.maxLength = 20; inp.autocomplete = 'off';
+    inp.placeholder = 'Oyunçu ' + (i + 1); inp.value = S.names[i];
+    inp.setAttribute('aria-label', 'Oyunçu ' + (i + 1) + ' adı');
+    inp.oninput = () => { S.names[i] = inp.value; render(); };
+    $('names').append(inp);
+  }
+}
+function showTarget() { $('tgI').value = PRE[S.mode].includes(S.target) ? '' : S.target; }
+function presets() {
+  $('pre').textContent = '';
+  for (const v of PRE[S.mode]) {
+    const b = el('button', '', v); b.style.padding = '0'; b.dataset.v = v;
+    b.onclick = () => setTarget(v); $('pre').append(b);
+  }
+  showTarget();
+}
+function mark(box, k, v) {
+  for (const b of box.querySelectorAll('button')) {
+    const o = b.dataset[k] === String(v); b.classList.toggle('on', o); b.setAttribute('aria-pressed', o);
+  }
+}
+function render() {
+  const sc = S.sc.slice(0, S.n), max = Math.max(...sc);
+  const tops = max > 0 ? sc.flatMap((x, i) => x === max ? [i] : []) : [];
+  const won = max >= S.target, joint = tops.length > 1, tel = S.mode === 'tel';
+  $('ttl').textContent = (tel ? 'Telefon' : '101') + ', hədəf ' + S.target;
+  refs.forEach((r, i) => {
+    const x = sc[i], top = tops.includes(i), L = String(x).length;
+    r.b.setAttribute('aria-pressed', S.sel === i);
+    r.n.textContent = nm(i); r.s.textContent = x;
+    r.s.style.fontSize = L < 4 ? '68px' : L < 6 ? '46px' : L < 9 ? '30px' : '15px';
+    r.st.className = 'st' + (top ? ' lead' : ''); r.st.textContent = '';
+    if (top) {
+      r.st.innerHTML = won ? ICON.trophy : ICON.crown;
+      r.st.append(won ? (joint ? 'Ortaq qalib' : 'Qalib') : (joint ? 'Ortaq lider' : 'Lider'));
+    } else if (max > 0) r.st.textContent = (max - x) + ' xal geridə';
+    const pc = x >= S.target ? 100 : Math.floor(x / S.target * 100);
+    r.f.style.width = pc + '%'; r.pin.style.left = pc + '%';
+    r.ft.textContent = 'Hədəfə ' + Math.max(0, S.target - x) + ' xal, ' + pc + '%';
+  });
+  $('ctl').style.setProperty('--c', COLORS[S.sel]);
+  $('c101').hidden = tel; $('cTel').hidden = !tel; $('m5').hidden = !tel;
+  $('ptI').setAttribute('aria-label', nm(S.sel) + ' üçün xal');
+  mark($('modes'), 'm', S.mode); mark($('cnts'), 'n', S.n); mark($('pre'), 'v', S.target);
+  $('hB').textContent = 'Tarixçə (' + S.hist.length + ')';
+  $('hB').setAttribute('aria-expanded', hOpen); $('hist').hidden = !hOpen;
+  if (hOpen) {
+    const h = $('hist'); h.textContent = '';
+    if (!S.hist.length) h.append(el('div', 'h', 'Hələ xal yazılmayıb'));
+    for (let k = S.hist.length - 1; k >= 0; k--) {
+      const o = S.hist[k], r = el('div', 'h'), a = el('span', 'nm', nm(o.p));
+      a.style.setProperty('--c', COLORS[o.p]);
+      const d = el('span', '', (o.d > 0 ? '+' : '−') + Math.abs(o.d)); d.style.fontWeight = '500';
+      r.append(a, el('span', '', o.a), d, el('span', '', '= ' + o.b)); h.append(r);
+    }
+  }
+  wonT = won ? (joint ? 'Ortaq qaliblər: ' : 'Qalib: ') + tops.map(nm).join(', ') : '';
+  save();
+}
+function say(t) { $('live').textContent = t + (wonT ? '. ' + wonT : ''); }
+function apply(d) {
+  const p = S.sel, a = S.sc[p], b = a + d;
+  if (b < 0) { err(nm(p) + ': ' + a + ' xaldan çox çıxmaq olmaz'); return false; }
+  if (!Number.isSafeInteger(b)) { err('Xal çox böyükdür'); return false; }
+  S.sc[p] = b; S.hist.push({p, a, d, b}); err(); render(); say(nm(p) + ': ' + b + ' xal'); return true;
+}
+function manual(sign) {
+  const v = parse($('ptI').value);
+  if (v === null) { err('Müsbət tam ədəd yazın'); return; }
+  if (apply(sign * v)) { $('ptI').value = S.draft = ''; save(); }
+}
+function setTarget(v) { S.target = v; $('tgE').textContent = ''; showTarget(); render(); say('Hədəf ' + v); }
+function reset() { S.sc = [0, 0, 0, 0]; S.hist = []; S.sel = 0; S.draft = $('ptI').value = ''; err(); $('live').textContent = ''; }
+function ask(yes, keep, fn) { pend = fn; $('cfY').textContent = yes; $('keepL').hidden = !keep; $('keep').checked = true; $('conf').showModal(); }
+function change(fn) {
+  const go = () => { reset(); fn(); build(); presets(); $('tgE').textContent = ''; render(); };
+  if (S.hist.length) ask('Dəyiş', false, go); else go();
+}
+$('modes').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.m !== S.mode) change(() => { S.mode = b.dataset.m; S.target = DEF[S.mode]; }); };
+$('cnts').onclick = e => { const b = e.target.closest('button'); if (b && +b.dataset.n !== S.n) change(() => { S.n = +b.dataset.n; }); };
+$('newB').onclick = () => ask('Yeni oyun', true, () => { if (!$('keep').checked) S.names = ['', '', '', '']; reset(); build(); render(); });
+$('cfY').onclick = () => { const f = pend; $('conf').close(); if (f) f(); };
+$('cfN').onclick = () => $('conf').close();
+$('conf').onclose = () => { pend = null; };
+$('setB').onclick = () => { const s = $('set'); s.hidden = !s.hidden; $('setB').setAttribute('aria-expanded', !s.hidden); };
+$('tgI').onchange = () => {
+  const t = $('tgI').value;
+  if (!t.trim()) { $('tgE').textContent = ''; showTarget(); return; }
+  const v = parse(t); if (v === null) $('tgE').textContent = 'Müsbət tam ədəd yazın'; else setTarget(v);
+};
+$('tgI').oninput = () => { $('tgE').textContent = ''; };
+$('tgI').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('tgI').blur(); } };
+$('addB').onclick = () => manual(1);
+$('subB').onclick = () => manual(-1);
+$('ptI').oninput = () => { err(); S.draft = $('ptI').value; save(); };
+$('ptI').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); manual(1); } };
+PIPS.forEach((ps, i) => {
+  const v = (i + 1) * 5, b = el('button', 'key q'), g = el('span', 'pp'); g.setAttribute('aria-hidden', 'true');
+  for (const c of ps) { const d = el('i'); d.style.gridArea = (Math.floor(c / 3) + 1) + ' / ' + (c % 3 + 1); g.append(d); }
+  b.append(g, el('span', '', '+' + v)); b.onclick = () => apply(v); $('cTel').append(b);
+});
+$('m5').onclick = () => apply(-5);
+$('undo').onclick = () => {
+  const o = S.hist.pop(); if (!o) { err('Geri qaytarmağa xal yoxdur'); return; }
+  S.sc[o.p] = o.a; err(); render(); say('Geri qaytarıldı. ' + nm(o.p) + ': ' + o.a + ' xal');
+};
+$('hB').onclick = () => { hOpen = !hOpen; render(); };
+
+function start(d) {
+  const old = valid(d) ? d : load();
+  if (valid(old)) S = Object.assign(S, old);
+  if (typeof S.draft !== 'string') S.draft = '';
+  $('ptI').value = S.draft;
+  build(); presets(); render();
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => S);
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+}
+</script>
+</body>
+</html>

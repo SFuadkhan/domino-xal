@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Domino xal</string>
+    <string name="title_activity_main">Domino xal</string>
+    <string name="package_name">com.fuadkhan.domino</string>
+    <string name="custom_url_scheme">com.fuadkhan.domino</string>
+</resources>

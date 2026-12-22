@@ -1,0 +1,7 @@
+{
+  "appId": "com.fuadkhan.domino",
+  "appName": "Domino xal",
+  "webDir": "www",
+  "backgroundColor": "#0E4A4F",
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}
